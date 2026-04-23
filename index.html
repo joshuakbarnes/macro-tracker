@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Sheets Macro Tracker</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&f[]=boska@500,700&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --bg:#f7f6f2; --surface:#f9f8f5; --surface2:#fbfbf9; --border:#d4d1ca; --text:#28251d; --muted:#6f6b62; --primary:#01696f; --primary2:#006494; --warn:#964219;
+    }
+    [data-theme="dark"] { --bg:#171614; --surface:#1c1b19; --surface2:#201f1d; --border:#393836; --text:#ece8df; --muted:#b7b1a7; --primary:#4f98a3; --primary2:#73a8d1; --warn:#c37d52; }
+    *{box-sizing:border-box} body{margin:0;font-family:'Satoshi',system-ui,sans-serif;background:var(--bg);color:var(--text)} h1,h2{font-family:'Boska',Georgia,serif;margin:0} button,input,select,textarea{font:inherit}
+    .wrap{max-width:1320px;margin:0 auto;padding:20px}.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px}.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px}.stack{display:grid;gap:20px}
+    .top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:20px}.brand{display:flex;gap:14px;align-items:center}.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;font-weight:700}.muted{color:var(--muted)}
+    .actions,.toolbar{display:flex;flex-wrap:wrap;gap:10px}.btn{border:1px solid var(--border);background:var(--surface2);color:var(--text);padding:12px 14px;border-radius:999px;cursor:pointer}.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}.btn.warn{background:var(--warn);border-color:var(--warn);color:#fff}
+    .pill{display:inline-flex;padding:5px 10px;border-radius:999px;background:rgba(1,105,111,.12);color:var(--primary);text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:.06em}.section-head{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:14px}
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:14px}.metric .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.metric .v{font-size:26px;font-weight:700;margin-top:6px}
+    form{display:grid;gap:12px}.cols2,.cols3{display:grid;gap:12px}.cols2{grid-template-columns:repeat(2,1fr)}.cols3{grid-template-columns:repeat(3,1fr)} label{display:grid;gap:5px;font-size:14px;color:var(--muted)} input,select,textarea{padding:13px 14px;border-radius:14px;border:1px solid var(--border);background:var(--surface2);color:var(--text)} textarea{min-height:84px;resize:vertical}
+    table{width:100%;border-collapse:collapse;font-size:14px} th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top} th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)} .saved{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:10px 12px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);cursor:pointer}
+    .week{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}.day{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px}.day .d{font-size:12px;color:var(--muted);text-transform:uppercase}.day .c{font-weight:700;margin:6px 0}.status{font-size:14px;color:var(--muted)} .insights{display:grid;gap:10px}.insight{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:14px}.insight strong{display:block;margin-bottom:6px}
+    .button-row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+    @media (max-width:1100px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}} @media (max-width:700px){.cols2,.cols3,.week,.metrics{grid-template-columns:1fr}.top,.section-head{flex-direction:column;align-items:flex-start} .wrap{padding:14px} table{display:block;overflow:auto;white-space:nowrap}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="brand"><div class="logo">M</div><div><h1>Google Sheets Macro Tracker</h1><div class="muted">Phone + computer sync through one Google Sheet.</div></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="themeToggle">Toggle theme</button>
+      <button class="btn" id="seedDemo">Load starter items</button>
+      <button class="btn primary" id="pullData">Pull from Sheet</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div class="section-head"><div><span class="pill">Connection</span><h2 style="margin-top:8px;">Google Sheets sync</h2></div><div class="muted">Paste your deployed Apps Script web app URL here once you set it up.</div></div>
+    <div class="cols2">
+      <label>Apps Script Web App URL<input id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
+      <label>Connection status<input id="statusField" value="Not connected yet" readonly></label>
+    </div>
+    <div class="toolbar" style="margin-top:12px;">
+      <button class="btn primary" id="saveConfig">Save URL</button>
+      <button class="btn" id="testConnection">Test connection</button>
+    </div>
+    <p class="status" id="statusMsg" style="margin-top:10px;">This version saves locally on the current device and can push/pull meals, body logs, and saved foods to a shared Google Sheet once connected.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div class="metrics">
+      <div class="metric"><div class="k">Current Weight</div><div class="v">295 lb</div></div>
+      <div class="metric"><div class="k">Protein Focus</div><div class="v">200 g+</div></div>
+      <div class="metric"><div class="k">Daily Calories</div><div class="v">Log first</div></div>
+      <div class="metric"><div class="k">Exercise</div><div class="v">3–5 / wk</div></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="stack">
+      <div class="card">
+        <div class="section-head"><div><span class="pill">Meal log</span><h2 style="margin-top:8px;">Meals & macros</h2></div><div class="muted">Add meals, or save them as reusable foods.</div></div>
+        <form id="mealForm">
+          <div class="cols3">
+            <label>Date<input type="date" id="mealDate" required></label>
+            <label>Meal<select id="mealType"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Drink</option></select></label>
+            <label>Serving<input id="servingSize" placeholder="1 bottle, 6 inch, bowl"></label>
+          </div>
+          <div class="cols2">
+            <label>Food item<input id="foodItem" placeholder="OWYN Chocolate High Protein Shake"></label>
+            <label>Saved food<select id="savedFoodSelect"><option value="">Choose a saved food</option></select></label>
+          </div>
+          <div class="cols3">
+            <label>Calories<input type="number" id="calories" min="0" step="any"></label>
+            <label>Protein<input type="number" id="protein" min="0" step="any"></label>
+            <label>Carbs<input type="number" id="carbs" min="0" step="any"></label>
+          </div>
+          <div class="cols3">
+            <label>Fat<input type="number" id="fat" min="0" step="any"></label>
+            <label>Notes<input id="notes" placeholder="Subway today, catered lunch"></label>
+            <div class="button-row">
+              <button class="btn" type="button" id="saveCurrentFood">Save as saved food</button>
+              <button class="btn primary" type="submit">Add meal</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-head"><div><span class="pill">Body log</span><h2 style="margin-top:8px;">Weight, steps, workouts</h2></div><div class="muted">Track body and activity from day one.</div></div>
+        <form id="bodyForm">
+          <div class="cols3">
+            <label>Date<input type="date" id="bodyDate" required></label>
+            <label>Weight (lb)<input type="number" id="bodyWeight" min="0" step="any"></label>
+            <label>Steps<input type="number" id="bodySteps" min="0" step="any"></label>
+          </div>
+          <div class="cols2">
+            <label>Workout<select id="workoutType"><option value="">None</option><option>Peloton</option><option>Barbell lifting</option><option>Walk</option><option>Mobility</option><option>Garage circuit</option></select></label>
+            <label>Workout notes<input id="workoutNotes" placeholder="Ride, lift, walk, or recovery"></label>
+          </div>
+          <div class="cols3">
+            <label>Minutes<input type="number" id="workoutMinutes" min="0" step="any"></label>
+            <label>Intensity<select id="workoutIntensity"><option value="">—</option><option>Easy</option><option>Moderate</option><option>Hard</option></select></label>
+            <label style="align-self:end;"><button class="btn primary" type="submit">Add body log</button></label>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-head"><div><span class="pill">Week view</span><h2 style="margin-top:8px;">Weekly summary</h2></div><div class="muted">Last 7 days.</div></div>
+        <div id="weeklySummary" class="week"></div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="section-head"><div><span class="pill">Sync actions</span><h2 style="margin-top:8px;">Push & pull</h2></div><div class="muted">Use push after adding entries, or pull when switching devices.</div></div>
+        <div class="toolbar">
+          <button class="btn primary" id="pushAll">Push local data to Sheet</button>
+          <button class="btn" id="pullAll">Pull latest from Sheet</button>
+          <button class="btn warn" id="clearLocal">Clear local only</button>
+        </div>
+        <p class="status" style="margin-top:10px;">This version auto-syncs after new meal submissions, body logs, and saved-food updates.</p>
+      </div>
+
+      <div class="card">
+        <div class="section-head"><div><span class="pill">Today</span><h2 style="margin-top:8px;">Daily totals</h2></div><div class="muted" id="dailyDateLabel"></div></div>
+        <div class="metrics"><div class="metric"><div class="k">Calories</div><div class="v" id="dailyCalories">0</div></div><div class="metric"><div class="k">Protein</div><div class="v" id="dailyProtein">0 g</div></div><div class="metric"><div class="k">Carbs</div><div class="v" id="dailyCarbs">0 g</div></div><div class="metric"><div class="k">Fat</div><div class="v" id="dailyFat">0 g</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head"><div><span class="pill">Saved foods</span><h2 style="margin-top:8px;">Reusable library</h2></div><div class="muted">Tap to fill the form.</div></div>
+        <div class="saved" id="savedFoods"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head"><div><span class="pill">Insights</span><h2 style="margin-top:8px;">Recommendations</h2></div><div class="muted">Generated from current local data.</div></div>
+        <div id="insights" class="insights"></div>
+      </div>
+
+      <div class="card"><div class="section-head"><div><span class="pill">Recent meals</span><h2 style="margin-top:8px;">History</h2></div></div><table><thead><tr><th>Date</th><th>Meal</th><th>Item</th><th>Serving</th><th>Cal</th><th>P</th><th>C</th><th>F</th><th>Notes</th></tr></thead><tbody id="mealTableBody"></tbody></table></div>
+      <div class="card"><div class="section-head"><div><span class="pill">Recent body logs</span><h2 style="margin-top:8px;">Activity history</h2></div></div><table><thead><tr><th>Date</th><th>Weight</th><th>Steps</th><th>Workout</th><th>Minutes</th><th>Intensity</th><th>Notes</th></tr></thead><tbody id="bodyTableBody"></tbody></table></div>
+    </div>
+  </div>
+</div>
+<script>
+const today = new Date().toISOString().slice(0,10);
+const LOCAL_KEY = 'googleSheetsMacroTracker_v2';
+const CONFIG_KEY = 'googleSheetsMacroTracker_config_v1';
+const starterFoods = [
+  {name:'OWYN Chocolate High Protein Shake', serving:'1 bottle', calories:180, protein:26, carbs:7, fat:4, notes:'High-protein breakfast anchor'},
+  {name:'Egg Whites', serving:'1 cup', calories:126, protein:26, carbs:2, fat:0, notes:'Easy lean protein'},
+  {name:'Sous Vide Egg White Bites', serving:'1 serving', calories:170, protein:13, carbs:11, fat:8, notes:'Estimate; update with your brand if needed'},
+  {name:'Beef Jerky', serving:'1 oz', calories:116, protein:9, carbs:3, fat:7, notes:'Check exact Costco brand over time'},
+  {name:'MTN OPS Ignite', serving:'1 scoop', calories:30, protein:0, carbs:0, fat:0, notes:'Track when used regularly'},
+  {name:'Diet Dr Pepper', serving:'1 can', calories:0, protein:0, carbs:0, fat:0, notes:'Zero-calorie drink'},
+  {name:'Water', serving:'16 oz', calories:0, protein:0, carbs:0, fat:0, notes:'Hydration'},
+  {name:'Chipotle Bowl (lean estimate)', serving:'1 bowl', calories:650, protein:45, carbs:55, fat:25, notes:'Use for chicken bowl style lunches'},
+  {name:'Cupbop Bowl (estimate)', serving:'1 bowl', calories:750, protein:32, carbs:85, fat:28, notes:'Refine once you log exact order'},
+  {name:'Subway 6-inch turkey sub (estimate)', serving:'1 sandwich', calories:320, protein:18, carbs:46, fat:4, notes:'Adjust for cheese, sauce, and bread'}
+];
+let meals = [];
+let bodyLogs = [];
+let savedFoods = [...starterFoods];
+const $ = id => document.getElementById(id);
+function setStatus(msg){ $('statusMsg').textContent = msg; $('statusField').value = msg; }
+function loadLocal(){ try{ const raw=localStorage.getItem(LOCAL_KEY); if(raw){ const d=JSON.parse(raw); meals=d.meals||[]; bodyLogs=d.bodyLogs||[]; savedFoods=(d.savedFoods&&d.savedFoods.length)?d.savedFoods:[...starterFoods]; } }catch(e){} }
+function saveLocal(){ localStorage.setItem(LOCAL_KEY, JSON.stringify({meals, bodyLogs, savedFoods, updatedAt:new Date().toISOString()})); }
+function loadConfig(){ try{ const cfg=JSON.parse(localStorage.getItem(CONFIG_KEY)||'{}'); if(cfg.scriptUrl) $('scriptUrl').value = cfg.scriptUrl; }catch(e){} }
+function saveConfig(){ localStorage.setItem(CONFIG_KEY, JSON.stringify({scriptUrl:$('scriptUrl').value.trim()})); }
+function scriptUrl(){ return $('scriptUrl').value.trim(); }
+function normalizeFoodName(name){ return (name||'').trim().toLowerCase().replace(/\s+/g,' '); }
+function renderSavedFoods(){ $('savedFoods').innerHTML = savedFoods.map((f,i)=>`<button class="chip" type="button" onclick="applySavedFood(${i})">${f.name}</button>`).join(''); $('savedFoodSelect').innerHTML = '<option value="">Choose a saved food</option>' + savedFoods.map((f,i)=>`<option value="${i}">${f.name}</option>`).join(''); }
+window.applySavedFood = function(i){ const f=savedFoods[i]; $('foodItem').value=f.name; $('servingSize').value=f.serving; $('calories').value=f.calories; $('protein').value=f.protein; $('carbs').value=f.carbs; $('fat').value=f.fat; $('notes').value=f.notes || ''; }
+$('savedFoodSelect').addEventListener('change', e=>{ if(e.target.value!=='') applySavedFood(+e.target.value); });
+function renderMeals(){ $('mealTableBody').innerHTML = meals.length ? meals.map(m=>`<tr><td>${m.date}</td><td>${m.meal}</td><td>${m.item}</td><td>${m.serving||''}</td><td>${m.calories}</td><td>${m.protein}</td><td>${m.carbs}</td><td>${m.fat}</td><td>${m.notes||''}</td></tr>`).join('') : '<tr><td colspan="9" class="muted">No meals logged yet.</td></tr>'; }
+function renderBody(){ $('bodyTableBody').innerHTML = bodyLogs.length ? bodyLogs.map(b=>`<tr><td>${b.date}</td><td>${b.weight||''}</td><td>${b.steps||''}</td><td>${b.workout||''}</td><td>${b.minutes||''}</td><td>${b.intensity||''}</td><td>${b.notes||''}</td></tr>`).join('') : '<tr><td colspan="7" class="muted">No body logs yet.</td></tr>'; }
+function getMealsForDate(date){ return meals.filter(m=>m.date===date); }
+function sumMeals(arr){ return arr.reduce((a,m)=>({calories:a.calories+(+m.calories||0), protein:a.protein+(+m.protein||0), carbs:a.carbs+(+m.carbs||0), fat:a.fat+(+m.fat||0)}), {calories:0,protein:0,carbs:0,fat:0}); }
+function renderDailyTotals(){ const t=sumMeals(getMealsForDate(today)); $('dailyDateLabel').textContent=today; $('dailyCalories').textContent=t.calories; $('dailyProtein').textContent=t.protein+' g'; $('dailyCarbs').textContent=t.carbs+' g'; $('dailyFat').textContent=t.fat+' g'; }
+function last7Dates(){ const out=[]; const d=new Date(); for(let i=6;i>=0;i--){ const x=new Date(d); x.setDate(d.getDate()-i); out.push(x.toISOString().slice(0,10)); } return out; }
+function renderWeekly(){ const dates=last7Dates(); $('weeklySummary').innerHTML = dates.map(date=>{ const t=sumMeals(getMealsForDate(date)); const b=bodyLogs.find(x=>x.date===date)||{}; return `<div class="day"><div class="d">${date.slice(5)}</div><div class="c">${t.calories} cal</div><div class="muted">P ${t.protein} · C ${t.carbs} · F ${t.fat}</div><div class="muted" style="margin-top:6px;">Wt ${b.weight||'—'} · Steps ${b.steps||'—'}</div></div>`; }).join(''); }
+function renderInsights(){ const dates=last7Dates(); const weekMeals=meals.filter(m=>dates.includes(m.date)); const totals=sumMeals(weekMeals); const days=[...new Set(weekMeals.map(m=>m.date))].length||1; const avgCalories=Math.round(totals.calories/days); const avgProtein=Math.round(totals.protein/days); const workouts=bodyLogs.filter(b=>dates.includes(b.date)&&b.workout).length; const blocks=[]; if(!weekMeals.length) blocks.push(['Start with consistency','Log 10–14 honest days before tightening calories.']); if(avgProtein && avgProtein<180) blocks.push(['Protein likely needs help',`Average logged protein is about ${avgProtein}g/day.`]); if(avgCalories) blocks.push(['Use your real baseline',`Average logged intake is about ${avgCalories} calories/day.`]); if(workouts<3) blocks.push(['Add one more session',`You logged ${workouts} workout day(s) this week. Aim toward 2 lifting days plus 2 Peloton or walking sessions.`]); if(!blocks.length) blocks.push(['Nice baseline','You have enough data to start spotting patterns.']); $('insights').innerHTML = blocks.map(([t,b])=>`<div class="insight"><strong>${t}</strong><span>${b}</span></div>`).join(''); }
+function rerender(){ renderSavedFoods(); renderMeals(); renderBody(); renderDailyTotals(); renderWeekly(); renderInsights(); saveLocal(); }
+$('themeToggle').addEventListener('click', ()=>{ document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark' ? 'light':'dark'); });
+$('seedDemo').addEventListener('click', ()=>{ meals=[{date:today,meal:'Breakfast',item:'OWYN Chocolate High Protein Shake',serving:'1 bottle',calories:180,protein:26,carbs:7,fat:4,notes:'Quick breakfast'},{date:today,meal:'Drink',item:'MTN OPS Ignite',serving:'1 scoop',calories:30,protein:0,carbs:0,fat:0,notes:'Morning'},{date:today,meal:'Lunch',item:'Subway 6-inch turkey sub (estimate)',serving:'1 sandwich',calories:320,protein:18,carbs:46,fat:4,notes:'Today is Subway'}]; bodyLogs=[{date:today,weight:295,steps:4200,workout:'Peloton',minutes:20,intensity:'Moderate',notes:'Starter example'}]; rerender(); setStatus('Starter items loaded locally.'); });
+$('clearLocal').addEventListener('click', ()=>{ if(confirm('Clear only local tracker data on this device?')){ meals=[]; bodyLogs=[]; savedFoods=[...starterFoods]; rerender(); setStatus('Local data cleared on this device only.'); } });
+$('saveConfig').addEventListener('click', ()=>{ saveConfig(); setStatus(scriptUrl() ? 'Script URL saved locally.' : 'Paste your Apps Script URL first.'); });
+async function postJson(url, payload){ const res = await fetch(url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload)}); const text = await res.text(); try { return JSON.parse(text); } catch { return { ok:false, raw:text }; } }
+async function getJson(url){ const res = await fetch(url); const text = await res.text(); try { return JSON.parse(text); } catch { return { ok:false, raw:text }; } }
+async function autoSyncToSheet(contextLabel='Auto-synced to Sheet.'){ if(!scriptUrl()) return setStatus('Saved locally, but no Apps Script URL is set.'); try { const data = await postJson(scriptUrl(), {action:'syncAll', meals, bodyLogs, savedFoods}); if(data.ok){ setStatus(`${contextLabel} ${data.mealCount || 0} meals and ${data.bodyCount || 0} body logs saved.`); } else { setStatus('Saved locally, but auto-sync failed. You can still use Pull/Push manually.'); } } catch(e){ setStatus('Saved locally, but auto-sync failed. You can still use Pull/Push manually.'); } }
+$('testConnection').addEventListener('click', async ()=>{ if(!scriptUrl()) return setStatus('Paste your Apps Script URL first.'); setStatus('Testing connection...'); try { const data = await getJson(scriptUrl() + '?action=ping'); setStatus(data && data.ok ? 'Connection successful.' : 'Connection failed. Check Apps Script deployment and permissions.'); } catch(e){ setStatus('Connection failed. Check Apps Script deployment and permissions.'); } });
+$('pullData').addEventListener('click', ()=>$('pullAll').click());
+$('pushAll').addEventListener('click', async ()=>{ if(!scriptUrl()) return setStatus('Paste your Apps Script URL first.'); setStatus('Pushing local data to Sheet...'); try { const data = await postJson(scriptUrl(), {action:'syncAll', meals, bodyLogs, savedFoods}); if(data.ok){ setStatus(`Push complete. Sheet now has ${data.mealCount||0} meals and ${data.bodyCount||0} body logs.`); } else { setStatus('Push failed. Check the Apps Script setup.'); } } catch(e){ setStatus('Push failed. Check the Apps Script setup.'); } });
+$('pullAll').addEventListener('click', async ()=>{ if(!scriptUrl()) return setStatus('Paste your Apps Script URL first.'); setStatus('Pulling latest data from Sheet...'); try { const data = await getJson(scriptUrl() + '?action=getAll'); if(data.ok){ meals=Array.isArray(data.meals)?data.meals:[]; bodyLogs=Array.isArray(data.bodyLogs)?data.bodyLogs:[]; savedFoods=Array.isArray(data.savedFoods)&&data.savedFoods.length?data.savedFoods:[...starterFoods]; rerender(); setStatus(`Pulled latest data. Loaded ${meals.length} meals, ${bodyLogs.length} body logs, and ${savedFoods.length} saved foods.`); } else { setStatus('Pull failed. Check the Apps Script setup.'); } } catch(e){ setStatus('Pull failed. Check the Apps Script setup.'); } });
+$('saveCurrentFood').addEventListener('click', async ()=>{
+  const name = $('foodItem').value.trim();
+  if(!name) return setStatus('Enter a food item name first, then click Save as saved food.');
+  const newFood = {
+    name,
+    serving: $('servingSize').value.trim(),
+    calories: +$('calories').value || 0,
+    protein: +$('protein').value || 0,
+    carbs: +$('carbs').value || 0,
+    fat: +$('fat').value || 0,
+    notes: $('notes').value.trim()
+  };
+  const existingIndex = savedFoods.findIndex(f => normalizeFoodName(f.name) === normalizeFoodName(newFood.name));
+  if(existingIndex >= 0){
+    savedFoods[existingIndex] = newFood;
+    rerender();
+    setStatus(`Updated saved food: ${newFood.name}. Auto-syncing...`);
+  } else {
+    savedFoods.unshift(newFood);
+    rerender();
+    setStatus(`Saved new reusable food: ${newFood.name}. Auto-syncing...`);
+  }
+  await autoSyncToSheet('Saved foods synced to Sheet.');
+});
+$('mealForm').addEventListener('submit', async e=>{ e.preventDefault(); meals.unshift({date:$('mealDate').value, meal:$('mealType').value, item:$('foodItem').value, serving:$('servingSize').value, calories:+$('calories').value||0, protein:+$('protein').value||0, carbs:+$('carbs').value||0, fat:+$('fat').value||0, notes:$('notes').value}); rerender(); e.target.reset(); $('mealDate').value=today; setStatus('Meal saved locally. Auto-syncing...'); await autoSyncToSheet(); });
+$('bodyForm').addEventListener('submit', async e=>{ e.preventDefault(); bodyLogs.unshift({date:$('bodyDate').value, weight:+$('bodyWeight').value||'', steps:+$('bodySteps').value||'', workout:$('workoutType').value, minutes:+$('workoutMinutes').value||'', intensity:$('workoutIntensity').value||'', notes:$('workoutNotes').value}); rerender(); e.target.reset(); $('bodyDate').value=today; setStatus('Body log saved locally. Auto-syncing...'); await autoSyncToSheet(); });
+(function init(){ loadLocal(); loadConfig(); $('mealDate').value=today; $('bodyDate').value=today; rerender(); setStatus('Local tracker ready. Add the Apps Script URL to enable Google Sheets sync.'); })();
+</script>
+</body>
+</html>
